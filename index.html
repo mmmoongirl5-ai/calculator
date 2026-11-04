@@ -1,180 +1,414 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="uz">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nasiya kalkulyator</title>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#000;--card:#0e0e0e;--in:#171717;--tx:#f2f2f2;--mu:#8a8a8a;--bd:#262626;--ok:#34d399}
-*{box-sizing:border-box}
-html{scroll-padding-top:env(safe-area-inset-top,0px)}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;line-height:1.4}
-main{max-width:760px;margin:0 auto;padding:16px}
-h1{font-size:22px;margin:8px 0 16px}
-h2{font-size:15px;margin:0 0 10px;color:var(--mu);font-weight:600}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:14px}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(max-width:480px){.row{grid-template-columns:1fr}}
-label{display:block;font-size:13px;color:var(--mu);margin-bottom:4px}
-input{width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--in);color:var(--tx);font-size:16px}
-button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--tx);padding:8px 12px}
-.tabs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tab.on{background:#fff;color:#000;border-color:#fff}
-.plan{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center}
-.sum div{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--bd);gap:10px}
-.sum div:last-child{border:0;font-weight:700}
-.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.res .p{border:1px solid var(--bd);border-radius:12px;padding:12px;background:var(--in)}
-.res .m{font-size:13px;color:var(--mu)}
-.res .big{font-size:20px;font-weight:700;color:var(--ok);margin:4px 0}
-.muted{color:var(--mu);font-size:13px}
+  html { color-scheme: dark; background: #000; }
+  body { margin: 0; }
+  /* Layout: tabs, rate+price card, store result card, company card (chips + terms), company result card. Dark only. */
+  :root {
+    --bg: #000000;
+    --card: #111111;
+    --field: #1a1a1a;
+    --line: #2a2a2a;
+    --fg: #ffffff;
+    --muted: #8a8a8a;
+    --good: #6fd6a0;
+    --active-bg: #ffffff;
+    --active-fg: #000000;
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    font-size: 16px;
+    padding-block: 24px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { max-width: 920px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+  h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: -0.01em; }
+  .stack { display: flex; flex-direction: column; gap: 18px; }
+  .tabs { display: flex; gap: 12px; flex-wrap: wrap; }
+  .tab {
+    font: inherit; font-size: 18px; color: var(--fg);
+    background: var(--card); border: 1px solid var(--line);
+    padding: 14px 26px; border-radius: 14px; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--active-bg); color: var(--active-fg); border-color: var(--active-bg); }
+  .tab:focus-visible, input:focus-visible, .chip:focus-visible, .btn:focus-visible { outline: 2px solid #5b8cff; outline-offset: 2px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 26px 28px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .field { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .field label { color: var(--muted); font-size: 16px; }
+  input[type="number"], input[type="text"] {
+    width: 100%; font: inherit; font-size: 20px; color: var(--fg);
+    background: var(--field); border: 1px solid var(--line);
+    border-radius: 16px; padding: 16px 18px; min-width: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .rows { display: flex; flex-direction: column; }
+  .row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 16px;
+    padding: 16px 0; border-bottom: 1px dashed var(--line); font-size: 20px;
+    font-variant-numeric: tabular-nums;
+  }
+  .row:first-child { padding-top: 4px; }
+  .row:last-child { border-bottom: 0; padding-bottom: 4px; }
+  .row.strong { font-weight: 700; font-size: 24px; }
+  .row span:last-child { text-align: right; overflow-wrap: anywhere; }
+  .sec-title { margin: 0 0 14px; font-size: 18px; font-weight: 600; color: var(--muted); }
+  .chips { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .chip, .btn {
+    font: inherit; font-size: 20px; color: var(--fg);
+    background: var(--field); border: 1px solid var(--line);
+    padding: 12px 24px; border-radius: 14px; cursor: pointer;
+  }
+  .chip[aria-pressed="true"] { background: var(--active-bg); color: var(--active-fg); border-color: var(--active-bg); }
+  .btn.icon { padding: 12px 22px; }
+  .newco { display: flex; gap: 12px; margin-top: 14px; }
+  .newco input { font-size: 18px; padding: 12px 16px; border-radius: 14px; }
+  .terms { display: flex; flex-direction: column; gap: 14px; margin-top: 20px; }
+  .term { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; }
+  .term input { font-size: 22px; padding: 16px 18px; }
+  .term .btn { font-size: 22px; padding: 0 24px; }
+  .add-term { margin-top: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+  .tile { background: var(--field); border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px; min-width: 0; }
+  .tile-months { color: var(--muted); font-size: 18px; }
+  .tile-value { margin-top: 8px; color: var(--good); font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .tile-total { margin-top: 8px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  [hidden] { display: none !important; }
+  @media (max-width: 560px) {
+    .fields { grid-template-columns: 1fr; }
+    .card { padding: 20px 18px; border-radius: 22px; }
+    h1 { font-size: 26px; }
+    .row { font-size: 17px; }
+    .row.strong { font-size: 20px; }
+    .tiles { grid-template-columns: 1fr 1fr; }
+    .tile { padding: 16px; }
+    .tile-value { font-size: 20px; }
+    .chip, .btn { font-size: 17px; padding: 10px 16px; }
+    .term { gap: 10px; }
+    .term input { font-size: 18px; padding: 14px; }
+    .term .btn { padding: 0 16px; }
+  }
 </style>
 </head>
 <body>
-<main>
-<h1>Kalkulyator</h1>
-<div class="tabs" id="nav"></div>
 
-<div id="pg-nasiya">
-<div class="card">
-  <div class="row">
-    <div><label>Dollar kursi (1 USD = ? UZS)</label><input id="rate" type="number" inputmode="decimal" placeholder="12800"></div>
-    <div><label>Narx (USD)</label><input id="price" type="number" inputmode="decimal" placeholder="500"></div>
-  </div>
-</div>
-<div class="card sum" id="sum"></div>
-<div class="card">
-  <h2>Nasiya kompaniyasi</h2>
-  <div class="tabs" id="tabs"></div>
-  <div id="plans"></div>
-  <button id="addPlan">+ Muddat qo'shish</button>
-  <p class="muted">Muddat (oy) va ustama foizni o'zingiz kiriting.</p>
-</div>
-<div class="card">
-  <h2 id="resTitle">Natija</h2>
-  <div class="res" id="res"></div>
-</div>
-</div>
+<div class="wrap">
+  <h1>Kalkulyator</h1>
 
-<div id="pg-konv" style="display:none">
-<div class="card">
-  <div class="row">
-    <div><label>Dollar kursi (1 USD = ? UZS)</label><input id="rate3" type="number" inputmode="decimal" placeholder="12800"></div>
-    <div><label>Summa (so'm)</label><input id="c_sum" type="number" inputmode="decimal" placeholder="8000000"></div>
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-nasiya" role="tab" aria-selected="true" aria-controls="panel-nasiya">Nasiya</button>
+    <button class="tab" id="tab-konv" role="tab" aria-selected="false" aria-controls="panel-konv">Konverter</button>
   </div>
-  <div class="tabs" id="c_type" style="margin:12px 0 0"></div>
+
+  <section id="panel-nasiya" class="stack" role="tabpanel" aria-labelledby="tab-nasiya">
+    <div class="card">
+      <div class="fields">
+        <div class="field">
+          <label for="rate1">Dollar kursi (1 USD = ? UZS)</label>
+          <input id="rate1" type="number" inputmode="decimal" min="0" step="any" value="12250">
+        </div>
+        <div class="field">
+          <label for="price">Narx (USD)</label>
+          <input id="price" type="number" inputmode="decimal" min="0" step="any" value="350">
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="rows">
+        <div class="row"><span>Narx</span><span id="r-price"></span></div>
+        <div class="row"><span>Qo'shilgan summa</span><span id="r-extra"></span></div>
+        <div class="row"><span>Jami (USD)</span><span id="r-total"></span></div>
+        <div class="row"><span>So'mda</span><span id="r-som"></span></div>
+        <div class="row strong"><span id="r-label"></span><span id="r-final"></span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 class="sec-title">Nasiya kompaniyasi</h2>
+      <div class="chips" id="chips"></div>
+      <div class="newco" id="newco" hidden>
+        <input id="newco-name" type="text" placeholder="Kompaniya nomi" maxlength="30" aria-label="Kompaniya nomi">
+        <button class="btn" id="newco-ok" type="button">Qo'shish</button>
+      </div>
+      <div class="terms" id="terms"></div>
+      <button class="btn add-term" id="add-term" type="button">+ Muddat qo'shish</button>
+    </div>
+
+    <div class="card" id="co-result-card">
+      <h2 class="sec-title" id="co-result-title"></h2>
+      <div class="tiles" id="co-rows"></div>
+    </div>
+  </section>
+
+  <section id="panel-konv" class="stack" role="tabpanel" aria-labelledby="tab-konv" hidden>
+    <div class="card">
+      <div class="fields">
+        <div class="field">
+          <label for="rate2">Dollar kursi (1 USD = ? UZS)</label>
+          <input id="rate2" type="number" inputmode="decimal" min="0" step="any" value="12250">
+        </div>
+        <div class="field">
+          <label for="sum">Summa (so'm)</label>
+          <input id="sum" type="number" inputmode="decimal" min="0" step="any" value="1800000">
+        </div>
+      </div>
+      <div class="chips" id="kchips" style="margin-top:20px"></div>
+      <div class="term" id="keditor" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <div class="rows">
+        <div class="row"><span>Summa</span><span id="k-sum"></span></div>
+        <div class="row strong"><span>Dollarda</span><span id="k-usd"></span></div>
+      </div>
+    </div>
+  </section>
 </div>
-<div class="card sum" id="c_res"></div>
-</div>
-</main>
 
 <script>
-const DEF={rate:"",price:"",active:"Hamroh",c:{
- Uzum:[],Hamroh:[{m:3,p:15},{m:6,p:28},{m:9,p:35},{m:12,p:40},{m:18,p:60},{m:24,p:79}],
- Open:[],Variant:[],BirZum:[],Iman:[],PayLater:[]}};
-let S;
-try{S=JSON.parse(localStorage.getItem("nasiya_v1"))||DEF}catch(e){S=DEF}
-if(!S||!S.c)S=DEF;
-if(S.c.Imanum){if(!S.c.Iman)S.c.Iman=S.c.Imanum;delete S.c.Imanum}
-if(S.active==="Imanum")S.active="Iman";
-if(!S.c.Iman)S.c.Iman=[];
-if(!S.c[S.active])S.active="Iman";
-if(S.page!=="konv")S.page="nasiya";
-const $=id=>document.getElementById(id);
-const save=()=>{try{localStorage.setItem("nasiya_v1",JSON.stringify(S))}catch(e){}};
-const fmt=n=>Math.round(n).toLocaleString("en-US").replace(/,/g," ");
-const fee=u=>u<500?5:u<1000?10:u<1500?15:20;
-const mk=n=>n==="Iman"?1.25:1.12;
-const pc=n=>n==="Iman"?25:12;
-
-function renderTabs(){
-  $("tabs").innerHTML="";
-  Object.keys(S.c).forEach(n=>{
-    const b=document.createElement("button");
-    b.className="tab"+(n===S.active?" on":"");b.textContent=n;
-    b.onclick=()=>{S.active=n;save();renderAll()};
-    $("tabs").appendChild(b);
-  });
-  const a=document.createElement("button");a.textContent="+ Yangi";
-  a.onclick=()=>{const n=(prompt("Kompaniya nomi:")||"").trim();if(n&&!S.c[n]){S.c[n]=[];S.active=n;save();renderAll()}};
-  $("tabs").appendChild(a);
-  if(S.active!=="Iman"){
-    const d=document.createElement("button");d.textContent="🗑";d.title="Kompaniyani o'chirish";
-    d.onclick=()=>{if(confirm(S.active+" o'chirilsinmi?")){delete S.c[S.active];S.active="Iman";save();renderAll()}};
-    $("tabs").appendChild(d);
+  // Do'kon foizi (do'kon ustamasi). Nasiya kompaniyalarining foizlaridan alohida.
+  // Standart 15%; Variant va Iman uchun 25%.
+  var STORE_DEFAULT = 15;
+  var STORE_BY_NAME = { "variant": 25, "iman": 25 };
+  function storePercent(co) {
+    if (typeof co.store === "number") return co.store;
+    var k = String(co.name).trim().toLowerCase();
+    return STORE_BY_NAME.hasOwnProperty(k) ? STORE_BY_NAME[k] : STORE_DEFAULT;
   }
-}
-function renderPlans(){
-  const box=$("plans");box.innerHTML="";
-  S.c[S.active].forEach((pl,i)=>{
-    const r=document.createElement("div");r.className="plan";
-    r.innerHTML='<input type="number" inputmode="numeric" placeholder="Oy" value="'+(pl.m??"")+'"><input type="number" inputmode="decimal" placeholder="Foiz %" value="'+(pl.p??"")+'"><button>✕</button>';
-    const [m,p,x]=r.children;
-    m.oninput=()=>{pl.m=m.value===""?"":+m.value;save();calc()};
-    p.oninput=()=>{pl.p=p.value===""?"":+p.value;save();calc()};
-    x.onclick=()=>{S.c[S.active].splice(i,1);save();renderPlans();calc()};
-    box.appendChild(r);
-  });
-}
-function calc(){
-  const rate=+S.rate,usd=+S.price;
-  if(!(rate>0)||!(usd>0)){
-    $("sum").innerHTML='<span class="muted">Kurs va narxni kiriting.</span>';
-    $("res").innerHTML="";return;
+  // Qo'shilgan summa: 0-499 => 5$, 500-999 => 10$, 1000-1499 => 15$, 1500-1999 => 20$, keyin har 500$ uchun +5$
+  function extraFor(price) { return 5 * (Math.floor(price / 500) + 1); }
+
+  var KEY = "nasiya-companies-v2";
+  function defaultTerms() {
+    return [
+      { months: 3, percent: 15 }, { months: 6, percent: 25 }, { months: 9, percent: 30 },
+      { months: 12, percent: 38 }, { months: 18, percent: 55 }, { months: 24, percent: 72 }
+    ];
   }
-  const f=fee(usd),tot=usd+f,uzs=tot*rate,base=uzs*mk(S.active);
-  $("sum").innerHTML=
-   '<div><span>Narx</span><span>'+fmt(usd)+' $</span></div>'+
-   '<div><span>Qo\'shilgan summa</span><span>+'+f+' $</span></div>'+
-   '<div><span>Jami (USD)</span><span>'+fmt(tot)+' $</span></div>'+
-   '<div><span>So\'mda</span><span>'+fmt(uzs)+' so\'m</span></div>'+
-   '<div><span>+'+pc(S.active)+'% bilan</span><span>'+fmt(base)+' so\'m</span></div>';
-  $("resTitle").textContent=S.active+" — natija";
-  const list=S.c[S.active].filter(p=>+p.m>0&&p.p!=="");
-  $("res").innerHTML=list.length?"":'<span class="muted">Muddat va foizlarni kiriting.</span>';
-  list.forEach(p=>{
-    const t=base*(1+p.p/100);
-    const d=document.createElement("div");d.className="p";
-    d.innerHTML='<div class="m">'+p.m+' oy</div><div class="big">'+fmt(t/p.m)+' so\'m</div>';
-    $("res").appendChild(d);
+  var companies = ["Uzum", "Hamroh", "Open", "Variant", "BirZum", "Iman", "PayLater"].map(function (n) {
+    return { name: n, terms: defaultTerms() };
   });
-}
-function renderAll(){renderTabs();renderPlans();calc()}
+  var current = 4;
+  try {
+    var saved = JSON.parse(localStorage.getItem(KEY));
+    if (saved && Array.isArray(saved.companies) && saved.companies.length &&
+        saved.companies.every(function (c) { return c && typeof c.name === "string" && Array.isArray(c.terms); })) {
+      companies = saved.companies;
+      current = Math.min(saved.current || 0, companies.length - 1);
+    }
+  } catch (e) {}
+  function save() { try { localStorage.setItem(KEY, JSON.stringify({ companies: companies, current: current })); } catch (e) {} }
 
-/* Konverter */
-function convTabs(){
-  $("c_type").innerHTML="";
-  [["n","Boshqa kompaniyalar (12%)"],["i","Iman (25%)"]].forEach(x=>{
-    const b=document.createElement("button");
-    b.className="tab"+((S.ct||"n")===x[0]?" on":"");b.textContent=x[1];
-    b.onclick=()=>{S.ct=x[0];save();convTabs();conv()};
-    $("c_type").appendChild(b);
+  var $ = function (id) { return document.getElementById(id); };
+
+  function num(el) {
+    var v = parseFloat(el.value);
+    return isFinite(v) && v >= 0 ? v : 0;
+  }
+  function group(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, " "); }
+  function fmt(n, maxDec) {
+    var f = Math.pow(10, maxDec);
+    var r = Math.round(n * f) / f;
+    var parts = String(r).split(".");
+    return group(parts[0]) + (parts[1] ? "." + parts[1] : "");
+  }
+  function usd(n) { return fmt(n, 2) + " $"; }
+  function som(n) { return fmt(n, 0) + " so'm"; }
+
+  function calcNasiya() {
+    var rate = num($("rate1"));
+    var price = num($("price"));
+    var extra = extraFor(price);
+    var total = price + extra;
+    var inSom = total * rate;
+    var co = companies[current];
+    var sp = storePercent(co);
+    var storeTotal = inSom * (1 + sp / 100);
+    $("r-price").textContent = usd(price);
+    $("r-extra").textContent = "+" + usd(extra);
+    $("r-total").textContent = usd(total);
+    $("r-som").textContent = som(inSom);
+    $("r-label").textContent = "+" + sp + "% bilan";
+    $("r-final").textContent = som(storeTotal);
+
+    // Tanlangan nasiya kompaniyasi bo'yicha natija
+    $("co-result-title").textContent = co.name + " \u2014 natija";
+    var box = $("co-rows");
+    box.innerHTML = "";
+    co.terms.forEach(function (t) {
+      var withCo = storeTotal * (1 + t.percent / 100);
+      var tile = document.createElement("div");
+      tile.className = "tile";
+      var m = document.createElement("div");
+      m.className = "tile-months";
+      m.textContent = t.months + " oy";
+      var v = document.createElement("div");
+      v.className = "tile-value";
+      v.textContent = t.months > 0 ? som(withCo / t.months) : "\u2014";
+      var tot = document.createElement("div");
+      tot.className = "tile-total";
+      tot.textContent = "Jami " + som(withCo);
+      tile.appendChild(m); tile.appendChild(v); tile.appendChild(tot);
+      box.appendChild(tile);
+    });
+    $("co-result-card").hidden = co.terms.length === 0;
+  }
+
+  function renderChips() {
+    var c = $("chips");
+    c.innerHTML = "";
+    companies.forEach(function (co, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip"; b.textContent = co.name;
+      b.setAttribute("aria-pressed", String(i === current));
+      b.addEventListener("click", function () { current = i; save(); renderAll(); });
+      c.appendChild(b);
+    });
+    var add = document.createElement("button");
+    add.type = "button"; add.className = "chip"; add.textContent = "+ Yangi";
+    add.addEventListener("click", function () { $("newco").hidden = false; $("newco-name").focus(); });
+    c.appendChild(add);
+    if (companies.length > 1) {
+      var del = document.createElement("button");
+      del.type = "button"; del.className = "btn icon"; del.textContent = "🗑️";
+      del.setAttribute("aria-label", "Kompaniyani o'chirish");
+      del.addEventListener("click", function () {
+        companies.splice(current, 1); current = 0; save(); renderAll();
+      });
+      c.appendChild(del);
+    }
+  }
+
+  function renderTerms() {
+    var box = $("terms");
+    box.innerHTML = "";
+    var co = companies[current];
+    co.terms.forEach(function (t, i) {
+      var row = document.createElement("div");
+      row.className = "term";
+      row.innerHTML =
+        '<input id="m' + i + '" type="number" inputmode="numeric" min="1" step="1" aria-label="Muddat (oy)">' +
+        '<input id="p' + i + '" type="number" inputmode="decimal" min="0" step="any" aria-label="Ustama (%)">' +
+        '<button class="btn" type="button" aria-label="Muddatni o\'chirish">×</button>';
+      var m = row.querySelector("#m" + i), p = row.querySelector("#p" + i);
+      m.value = t.months; p.value = t.percent;
+      m.addEventListener("input", function () { t.months = Math.max(0, parseInt(m.value, 10) || 0); save(); calcNasiya(); });
+      p.addEventListener("input", function () { t.percent = Math.max(0, parseFloat(p.value) || 0); save(); calcNasiya(); });
+      row.querySelector("button").addEventListener("click", function () { co.terms.splice(i, 1); save(); renderAll(); });
+      box.appendChild(row);
+    });
+  }
+
+  function renderAll() { renderChips(); renderTerms(); calcNasiya(); }
+
+  $("add-term").addEventListener("click", function () {
+    var t = companies[current].terms;
+    var last = t.length ? t[t.length - 1] : { months: 0, percent: 0 };
+    t.push({ months: last.months + 3, percent: last.percent });
+    save(); renderAll();
   });
-}
-function conv(){
-  const r=+S.rate,s=+S.cs,k=(S.ct||"n")==="i"?1.25:1.12;
-  if(!(r>0)||!(s>0)){$("c_res").innerHTML='<span class="muted">Kurs va summani kiriting.</span>';return}
-  const usd=s/k/r;
-  $("c_res").innerHTML='<div><span>Summa</span><span>'+fmt(s)+' so\'m</span></div><div><span>Dollarda</span><span>'+usd.toLocaleString("en-US",{maximumFractionDigits:2}).replace(/,/g," ")+' $</span></div>';
-}
+  function addCompany() {
+    var name = $("newco-name").value.trim();
+    if (!name) return;
+    companies.push({ name: name, terms: defaultTerms() });
+    current = companies.length - 1;
+    $("newco-name").value = ""; $("newco").hidden = true;
+    save(); renderAll();
+  }
+  $("newco-ok").addEventListener("click", addCompany);
+  $("newco-name").addEventListener("keydown", function (e) { if (e.key === "Enter") addCompany(); });
 
-/* Sahifalar */
-const PAGES=[["nasiya","Nasiya"],["konv","Konverter"]];
-function showPage(p){
-  S.page=p;save();
-  PAGES.forEach(x=>{$("pg-"+x[0]).style.display=x[0]===p?"":"none"});
-  $("nav").innerHTML="";
-  PAGES.forEach(x=>{const b=document.createElement("button");b.className="tab"+(x[0]===p?" on":"");b.textContent=x[1];b.onclick=()=>showPage(x[0]);$("nav").appendChild(b)});
-}
+  // Konverter: sayt/bank foizlari (tahrirlash mumkin)
+  var KKEY = "konverter-v1";
+  var konv = [{ name: "Boshqa kompaniyalar", percent: 15 }, { name: "Iman", percent: 25 }];
+  var kcur = 0;
+  try {
+    var ks = JSON.parse(localStorage.getItem(KKEY));
+    if (ks && Array.isArray(ks.items) && ks.items.length &&
+        ks.items.every(function (k) { return k && typeof k.percent === "number"; })) {
+      konv = ks.items; kcur = Math.min(ks.cur || 0, konv.length - 1);
+    }
+  } catch (e) {}
+  function ksave() { try { localStorage.setItem(KKEY, JSON.stringify({ items: konv, cur: kcur })); } catch (e) {} }
 
-const RI=["rate","rate3"];
-RI.forEach(id=>{$(id).value=S.rate;$(id).oninput=e=>{S.rate=e.target.value;save();RI.forEach(o=>{if(o!==id)$(o).value=S.rate});calc();conv()}});
-$("price").value=S.price;
-$("price").oninput=e=>{S.price=e.target.value;save();calc()};
-$("c_sum").value=S.cs||"";
-$("c_sum").oninput=e=>{S.cs=e.target.value;save();conv()};
-$("addPlan").onclick=()=>{S.c[S.active].push({m:"",p:""});save();renderPlans()};
-renderAll();convTabs();conv();showPage(S.page);
+  function calcKonv() {
+    var rate = num($("rate2"));
+    var sum = num($("sum"));
+    var k = konv[kcur];
+    var denom = rate * (1 + k.percent / 100);
+    $("k-sum").textContent = som(sum);
+    $("k-usd").textContent = denom > 0 ? usd(sum / denom) : "\u2014";
+  }
+
+  function renderKonv() {
+    var c = $("kchips");
+    c.innerHTML = "";
+    konv.forEach(function (k, i) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "chip";
+      b.textContent = k.name + " (" + k.percent + "%)";
+      b.setAttribute("aria-pressed", String(i === kcur));
+      b.addEventListener("click", function () { kcur = i; ksave(); renderKonv(); });
+      c.appendChild(b);
+    });
+    var add = document.createElement("button");
+    add.type = "button"; add.className = "chip"; add.textContent = "+ Yangi";
+    add.addEventListener("click", function () {
+      konv.push({ name: "Yangi", percent: 15 }); kcur = konv.length - 1; ksave(); renderKonv();
+      var n = $("kname"); n.focus(); n.select();
+    });
+    c.appendChild(add);
+
+    var ed = $("keditor");
+    ed.innerHTML =
+      '<input id="kname" type="text" maxlength="30" aria-label="Nomi">' +
+      '<input id="kpct" type="number" inputmode="decimal" min="0" step="any" aria-label="Foiz (%)">' +
+      '<button class="btn" id="kdel" type="button" aria-label="O\'chirish">\uD83D\uDDD1\uFE0F</button>';
+    var k = konv[kcur];
+    $("kname").value = k.name; $("kpct").value = k.percent;
+    $("kname").addEventListener("input", function () {
+      k.name = $("kname").value; ksave();
+      var chip = $("kchips").children[kcur];
+      if (chip) chip.textContent = (k.name || "\u2014") + " (" + k.percent + "%)";
+    });
+    $("kpct").addEventListener("input", function () {
+      k.percent = Math.max(0, parseFloat($("kpct").value) || 0); ksave();
+      var chip = $("kchips").children[kcur];
+      if (chip) chip.textContent = (k.name || "\u2014") + " (" + k.percent + "%)";
+      calcKonv();
+    });
+    $("kdel").hidden = konv.length < 2;
+    $("kdel").addEventListener("click", function () { konv.splice(kcur, 1); kcur = 0; ksave(); renderKonv(); });
+    calcKonv();
+  }
+
+  $("rate1").addEventListener("input", function () { $("rate2").value = $("rate1").value; calcNasiya(); calcKonv(); });
+  $("rate2").addEventListener("input", function () { $("rate1").value = $("rate2").value; calcNasiya(); calcKonv(); });
+  $("price").addEventListener("input", calcNasiya);
+  $("sum").addEventListener("input", calcKonv);
+
+  function showTab(name) {
+    var nasiya = name === "nasiya";
+    $("panel-nasiya").hidden = !nasiya;
+    $("panel-konv").hidden = nasiya;
+    $("tab-nasiya").setAttribute("aria-selected", String(nasiya));
+    $("tab-konv").setAttribute("aria-selected", String(!nasiya));
+  }
+  $("tab-nasiya").addEventListener("click", function () { showTab("nasiya"); });
+  $("tab-konv").addEventListener("click", function () { showTab("konv"); });
+
+  renderAll();
+  renderKonv();
 </script>
 </body>
 </html>
